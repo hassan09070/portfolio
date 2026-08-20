@@ -10,6 +10,7 @@ import Composer from "@/components/Composer";
 import SuggestionChips from "@/components/SuggestionChips";
 import TypingIndicator from "@/components/TypingIndicator";
 import ContactForm from "@/components/ContactForm";
+import CodeRain from "@/components/CodeRain";
 
 const CONTACT_INTENT = /how can i contact|contact (him|hassan)|leave.*message/i;
 
@@ -88,8 +89,9 @@ export default function ChatWindow({
     !streaming && (isWelcome || (lastIsAssistant && status !== "limited"));
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex-1 overflow-y-auto">
+    <div className="relative flex h-full flex-col">
+      {isWelcome && <CodeRain />}
+      <div className="relative flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[46rem] px-4 pb-6 pt-8 sm:px-6">
           {isWelcome ? (
             <div className="flex min-h-[55vh] flex-col items-start justify-center gap-4">
