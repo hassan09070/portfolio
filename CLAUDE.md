@@ -1,5 +1,13 @@
 # CLAUDE.md — AI Portfolio Project
 
+> **Implementation deviations from the original spec (intentional, owner-approved):**
+> - LLM is **OpenRouter** (free models, `lib/llm.ts`), not the Anthropic SDK.
+>   Env: `OPENROUTER_API_KEY` + `OPENROUTER_MODEL`.
+> - **Supabase is optional.** Without it, rate limiting is in-memory
+>   (`lib/rate-limit.ts`), logging is skipped, and the contact form returns 503
+>   so the UI points to email. Everything else in the docs still applies.
+> - Theme is neon-yellow-on-dark by default (`.dark` class), light mode optional.
+
 This file gives Claude Code the context it needs to build this project correctly.
 Read this file first, then read the docs in `/docs` in numeric order before writing any code.
 

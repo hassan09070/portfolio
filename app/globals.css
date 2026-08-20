@@ -3,30 +3,33 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f6f5f1; /* soft porcelain, not pure white */
+  --bg: #fbfbf2; /* warm paper */
   --bg-elevated: #ffffff; /* cards, composer */
-  --bg-sidebar: #edebe4;
-  --ink: #1f2323; /* primary text, near-black with green undertone */
-  --ink-muted: #6b7069;
-  --accent: #0f6b5c; /* deep viridian — buttons, active states, links */
-  --accent-soft: #dceee7; /* chip bg, user-bubble bg */
-  --amber: #c67f2b; /* small highlights: streaming cursor, "offline" tag */
-  --border: #dcd9d0;
+  --bg-sidebar: #f1f2e0;
+  --ink: #1a1c12; /* near-black with olive undertone */
+  --ink-muted: #6e7260;
+  --accent: #5f6b00; /* dark citron — readable on light bg */
+  --accent-soft: #eff7b4; /* chip bg, user-bubble bg */
+  --accent-contrast: #ffffff; /* text on accent-filled buttons */
+  --amber: #b25e00; /* streaming cursor, "offline" tag */
+  --border: #dfe0cc;
   --radius-lg: 16px;
   --radius-md: 10px;
   --radius-full: 999px;
 }
 
+/* dark is the default look: neon yellow on near-black */
 .dark {
-  --bg: #141716;
-  --bg-elevated: #1c201e;
-  --bg-sidebar: #10201c;
-  --ink: #e9eae6;
-  --ink-muted: #9aa09b;
-  --accent: #4fb39a;
-  --accent-soft: #1e332e;
-  --amber: #e0a458;
-  --border: #2a2f2c;
+  --bg: #0e100c;
+  --bg-elevated: #16190f;
+  --bg-sidebar: #0a0c07;
+  --ink: #edefe0;
+  --ink-muted: #9ba086;
+  --accent: #d7ff00; /* neon yellow */
+  --accent-soft: #262c0a;
+  --accent-contrast: #131505;
+  --amber: #ffb454;
+  --border: #2a2d1e;
 }
 
 @theme inline {
@@ -37,6 +40,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
   --color-amber: var(--amber);
   --color-line: var(--border);
   --font-display: var(--font-fraunces);

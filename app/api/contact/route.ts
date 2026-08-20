@@ -53,19 +53,19 @@ export async function POST(req: Request) {
   }
 
   const supabase = getSupabase();
-  if (supabase) {
-    const { error } = await supabase.from("contact_messages").insert({
-      name: parsed.name || null,
-      email: parsed.email || null,
-      message: parsed.message.trim(),
-      session_id: sessionId,
-    });
-    if (error) {
-      console.error("contact insert failed:", error.message);
-      return Response.json({ error: "storage_failed" }, { status: 500 });
-    }
-  } else {
-    console.warn("contact message received but Supabase is not configured");
+  if (!supabase) {
+    // no database configured — tell the client so the form points to email
+    return Response.json({ error: "not_configured" }, { status: 503 });
+  }
+  const { error } = await supabase.from("contact_messages").insert({
+    name: parsed.name || null,
+    email: parsed.email || null,
+    message: parsed.message.trim(),
+    session_id: sessionId,
+  });
+  if (error) {
+    console.error("contact insert failed:", error.message);
+    return Response.json({ error: "storage_failed" }, { status: 500 });
   }
 
   return Response.json({ ok: true });

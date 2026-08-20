@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getSessionId, getClientIp, hashIp } from "@/lib/session";
 import { checkRateLimits } from "@/lib/rate-limit";
 import { buildSystemPrompt } from "@/lib/prompt";
-import { streamChat, MODEL } from "@/lib/anthropic";
+import { streamChat, MODEL } from "@/lib/llm";
 import { fallbackAnswer, isTrivial, trivialAnswer } from "@/lib/fallback";
 import { easterEggReply } from "@/content/easter-eggs";
 import { logMessage } from "@/lib/supabase";
@@ -160,13 +160,13 @@ export async function POST(req: Request) {
   // ── fallback-only paths (kill switch, missing key, degraded limiter) ──────
   const fallbackOnly =
     process.env.FALLBACK_ONLY === "true" ||
-    !process.env.ANTHROPIC_API_KEY ||
+    !process.env.OPENROUTER_API_KEY ||
     limit.degraded;
   if (fallbackOnly) {
     return respondLocally(fallbackAnswer(question), true);
   }
 
-  // ── real brain: Anthropic streaming with mid-flight fallback ──────────────
+  // ── real brain: LLM streaming with mid-flight fallback ────────────────────
   const history = trimHistory(
     messages.map((m) => ({ role: m.role, content: m.content }))
   );
@@ -179,20 +179,14 @@ export async function POST(req: Request) {
       let usedFallback = false;
       let sentAnything = false;
       try {
-        const anthropicStream = streamChat(system, history);
-        for await (const event of anthropicStream) {
-          if (
-            event.type === "content_block_delta" &&
-            event.delta.type === "text_delta"
-          ) {
-            answer += event.delta.text;
-            sentAnything = true;
-            controller.enqueue(sse({ type: "delta", text: event.delta.text }));
-          }
+        for await (const text of streamChat(system, history)) {
+          answer += text;
+          sentAnything = true;
+          controller.enqueue(sse({ type: "delta", text }));
         }
         controller.enqueue(sse({ type: "done", fallback: false }));
       } catch (err) {
-        console.error("anthropic stream failed:", err);
+        console.error("llm stream failed:", err);
         if (!sentAnything) {
           // nothing sent yet → switch to fallback transparently
           usedFallback = true;

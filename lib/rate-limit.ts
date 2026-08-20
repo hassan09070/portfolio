@@ -3,7 +3,7 @@ import type { RateLimitScope } from "@/lib/types";
 
 export interface RateLimitResult {
   allowed: boolean;
-  /** true when Supabase itself failed — fail open but force fallback mode */
+  /** true when Supabase is configured but failing — fail open, force fallback */
   degraded: boolean;
   scope?: RateLimitScope;
 }
@@ -13,13 +13,36 @@ function envInt(name: string, fallback: number): number {
   return Number.isFinite(v) && v > 0 ? v : fallback;
 }
 
+// ── in-memory limiter (no database needed) ───────────────────────────────────
+// Per serverless instance, so limits are approximate on Vercel — good enough
+// for a free-tier LLM. Swap in Supabase (env vars) for exact global limits.
+const memory = new Map<string, { count: number; windowStart: number }>();
+
+function memoryCheck(key: string, limit: number, windowSeconds: number): boolean {
+  const now = Date.now();
+  const entry = memory.get(key);
+  if (!entry || now - entry.windowStart > windowSeconds * 1000) {
+    memory.set(key, { count: 1, windowStart: now });
+    return true;
+  }
+  entry.count += 1;
+  // opportunistic cleanup so the map can't grow unbounded
+  if (memory.size > 10_000) {
+    for (const [k, v] of memory) {
+      if (now - v.windowStart > 86_400_000) memory.delete(k);
+    }
+  }
+  return entry.count <= limit;
+}
+
+// ── Supabase-backed limiter (optional, exact) ────────────────────────────────
 async function check(
   key: string,
   limit: number,
   windowSeconds: number
 ): Promise<boolean | null> {
   const supabase = getSupabase();
-  if (!supabase) return null;
+  if (!supabase) return memoryCheck(key, limit, windowSeconds);
   const { data, error } = await supabase.rpc("check_rate_limit", {
     p_key: key,
     p_limit: limit,
@@ -33,9 +56,9 @@ async function check(
 }
 
 /**
- * Session → IP → global, short-circuiting on first block.
- * If Supabase is down/unconfigured: fail open, but flag degraded so the
- * caller uses the free fallback engine (no API spend without limits).
+ * Session → IP → global, short-circuiting on first block. Without Supabase the
+ * in-memory limiter applies. If Supabase is configured but down: fail open,
+ * flagged degraded so the caller uses the free fallback engine.
  */
 export async function checkRateLimits(
   sessionId: string,

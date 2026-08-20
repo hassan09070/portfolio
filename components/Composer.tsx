@@ -62,7 +62,7 @@ export default function Composer({
             type="button"
             onClick={onStop}
             aria-label="Stop generating"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-transform duration-150 hover:scale-105"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-contrast transition-transform duration-150 hover:scale-105"
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
               <rect x="5" y="5" width="14" height="14" rx="2" />
@@ -74,7 +74,7 @@ export default function Composer({
             onClick={submit}
             disabled={!text.trim()}
             aria-label="Send message"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-transform duration-150 hover:scale-105 disabled:opacity-40"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-contrast transition-transform duration-150 hover:scale-105 disabled:opacity-40"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="m22 2-7 20-4-9-9-4Z" />

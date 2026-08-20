@@ -36,7 +36,7 @@ export default function ResumePage() {
           href={profile.links.resumePdf}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-full bg-accent px-4 py-1.5 font-medium text-white"
+          className="rounded-full bg-accent px-4 py-1.5 font-medium text-accent-contrast"
         >
           Download PDF
         </a>

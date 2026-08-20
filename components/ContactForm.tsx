@@ -90,7 +90,7 @@ export default function ContactForm() {
         <button
           type="submit"
           disabled={!message.trim() || state === "sending"}
-          className="rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium text-white disabled:opacity-50"
+          className="rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium text-accent-contrast disabled:opacity-50"
         >
           {state === "sending" ? "Sending…" : "Send message"}
         </button>
