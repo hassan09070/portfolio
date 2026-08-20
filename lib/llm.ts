@@ -4,7 +4,14 @@ import type { ChatMessage } from "@/lib/types";
 // an OPENROUTER_API_KEY — pick any model tagged ":free" on openrouter.ai/models.
 
 export const MODEL =
-  process.env.OPENROUTER_MODEL ?? "deepseek/deepseek-chat-v3-0324:free";
+  process.env.OPENROUTER_MODEL ?? "nvidia/nemotron-3-nano-30b-a3b:free";
+
+// Free models are often rate-limited upstream; OpenRouter tries these in
+// order until one answers (model routing). Keep them all ":free".
+const FALLBACK_MODELS = [
+  "google/gemma-4-26b-a4b-it:free",
+  "z-ai/glm-5.2:free",
+];
 
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -27,7 +34,7 @@ export async function* streamChat(
       "X-Title": "Ask Hassan portfolio",
     },
     body: JSON.stringify({
-      model: MODEL,
+      models: [MODEL, ...FALLBACK_MODELS.filter((m) => m !== MODEL)],
       max_tokens: 700,
       temperature: 0.7,
       stream: true,
