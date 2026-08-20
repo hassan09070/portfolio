@@ -35,7 +35,10 @@ export default function Composer({
   }
 
   return (
-    <div className="rounded-[16px] border border-line bg-bg-elevated shadow-sm">
+    <div
+      data-tour="composer"
+      className="rounded-[16px] border border-line bg-bg-elevated shadow-sm"
+    >
       <div className="flex items-end gap-2 p-2.5">
         <textarea
           ref={ref}

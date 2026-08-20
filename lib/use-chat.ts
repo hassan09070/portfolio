@@ -1,18 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChatMessage, ConversationSlug, StreamEvent } from "@/lib/types";
+import type { ChatMessage, StreamEvent } from "@/lib/types";
 import { fallbackAnswer } from "@/lib/fallback";
 import { easterEggReply } from "@/content/easter-eggs";
 import { profile } from "@/content/profile";
+import { createChat, NEW_CHAT_EVENT } from "@/lib/chat-store";
 
 export type ChatStatus = "idle" | "streaming" | "limited";
 
-const storageKey = (slug: ConversationSlug) => `portfolio.chat.${slug}`;
+const storageKey = (id: string) => `portfolio.chat.${id}`;
 
-function loadStored(slug: ConversationSlug): ChatMessage[] {
+function loadStored(id: string): ChatMessage[] {
   try {
-    const raw = localStorage.getItem(storageKey(slug));
+    const raw = localStorage.getItem(storageKey(id));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -21,44 +22,69 @@ function loadStored(slug: ConversationSlug): ChatMessage[] {
   }
 }
 
-export function useChat(slug: ConversationSlug, seedMessages: ChatMessage[]) {
+/**
+ * Chat state for one conversation.
+ *
+ * `fresh` (the welcome page): starts empty every visit; on the first send a
+ * new chat id is created in the browser-side index and the URL is rewritten
+ * to /c/<id> — like "New chat" in any chat app. Seed chats and /c/<id> pages
+ * load + persist their extra turns under their own key.
+ */
+export function useChat(
+  slug: string,
+  seedMessages: ChatMessage[],
+  fresh = false
+) {
   const [extra, setExtra] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<ChatStatus>("idle");
   const [hydrated, setHydrated] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const extraRef = useRef<ChatMessage[]>([]);
+  const chatIdRef = useRef<string | null>(fresh ? null : slug);
 
   // keep a ref to the latest committed messages for post-await persistence
   useEffect(() => {
     extraRef.current = extra;
   }, [extra]);
 
-  // rehydrate visitor turns from localStorage after mount (async to avoid a
-  // sync setState inside the effect body)
+  // rehydrate stored turns after mount (fresh chats always start empty)
   useEffect(() => {
-    const abort = abortRef;
+    chatIdRef.current = fresh ? null : slug;
     const id = setTimeout(() => {
-      setExtra(loadStored(slug));
+      setExtra(fresh ? [] : loadStored(slug));
       setHydrated(true);
     }, 0);
+    const abort = abortRef;
     return () => {
       clearTimeout(id);
       abort.current?.abort();
     };
-  }, [slug]);
+  }, [slug, fresh]);
 
-  // persist after the last state update has committed (the ref is synced in
-  // an effect, so read it on the next tick)
+  // "New chat" pressed while already on the welcome page → reset in place
+  useEffect(() => {
+    if (!fresh) return;
+    const onNewChat = () => {
+      abortRef.current?.abort();
+      chatIdRef.current = null;
+      setExtra([]);
+      setStatus("idle");
+      window.history.replaceState(null, "", "/");
+    };
+    window.addEventListener(NEW_CHAT_EVENT, onNewChat);
+    return () => window.removeEventListener(NEW_CHAT_EVENT, onNewChat);
+  }, [fresh]);
+
+  // persist after the last state update has committed
   const persistSoon = useCallback(() => {
     setTimeout(() => {
+      const id = chatIdRef.current;
+      if (!id) return;
       try {
-        localStorage.setItem(
-          storageKey(slug),
-          JSON.stringify(extraRef.current)
-        );
+        localStorage.setItem(storageKey(id), JSON.stringify(extraRef.current));
       } catch {}
     }, 60);
-  }, [slug]);
+  }, []);
 
   /** Append a delta to the last assistant message (creating it if needed). */
   const patchAssistant = useCallback(
@@ -96,6 +122,15 @@ export function useChat(slug: ConversationSlug, seedMessages: ChatMessage[]) {
   const send = useCallback(
     async (text: string) => {
       if (status === "streaming") return;
+
+      // first message in a fresh chat → create it in the sidebar index and
+      // point the URL at it (refresh-safe), without remounting anything
+      if (fresh && !chatIdRef.current) {
+        const id = createChat(text);
+        chatIdRef.current = id;
+        window.history.replaceState(null, "", `/c/${id}`);
+      }
+
       const userMsg: ChatMessage = { role: "user", content: text };
       setExtra((prev) => [...prev, userMsg]);
 
@@ -118,16 +153,18 @@ export function useChat(slug: ConversationSlug, seedMessages: ChatMessage[]) {
       const controller = new AbortController();
       abortRef.current = controller;
 
-      const history = [...seedMessages, ...extraRef.current].map((m) => ({
-        role: m.role,
-        content: m.content,
-      }));
+      const history = [...seedMessages, ...extraRef.current, userMsg].map(
+        (m) => ({ role: m.role, content: m.content })
+      );
 
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ conversationSlug: slug, messages: history }),
+          body: JSON.stringify({
+            conversationSlug: chatIdRef.current ?? slug,
+            messages: history,
+          }),
           signal: controller.signal,
         });
 
@@ -147,7 +184,6 @@ export function useChat(slug: ConversationSlug, seedMessages: ChatMessage[]) {
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
-        let sawDone = false;
 
         while (true) {
           const { done, value } = await reader.read();
@@ -169,16 +205,11 @@ export function useChat(slug: ConversationSlug, seedMessages: ChatMessage[]) {
                 ...last,
                 content: last.content + event.text,
               }));
-            } else if (event.type === "done") {
-              sawDone = true;
-              if (event.fallback) {
-                patchAssistant((last) => ({ ...last, fallback: true }));
-              }
+            } else if (event.type === "done" && event.fallback) {
+              patchAssistant((last) => ({ ...last, fallback: true }));
             }
           }
         }
-        // if the stream cut off before a done event, keep whatever arrived
-        void sawDone;
         setStatus("idle");
         persistSoon();
       } catch (err) {
@@ -191,19 +222,12 @@ export function useChat(slug: ConversationSlug, seedMessages: ChatMessage[]) {
         await streamLocal(fallbackAnswer(text), true);
       }
     },
-    [slug, seedMessages, status, patchAssistant, persistSoon, streamLocal]
+    [slug, seedMessages, status, fresh, patchAssistant, persistSoon, streamLocal]
   );
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
   }, []);
-
-  const clear = useCallback(() => {
-    setExtra([]);
-    try {
-      localStorage.removeItem(storageKey(slug));
-    } catch {}
-  }, [slug]);
 
   return {
     messages: [...seedMessages, ...extra],
@@ -212,6 +236,5 @@ export function useChat(slug: ConversationSlug, seedMessages: ChatMessage[]) {
     hydrated,
     send,
     stop,
-    clear,
   };
 }

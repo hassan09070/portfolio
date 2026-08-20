@@ -1,25 +1,44 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import ChatWindow from "@/components/ChatWindow";
-import type { ChatMessage, ConversationSlug } from "@/lib/types";
+import Tour from "@/components/Tour";
+import type { ChatMessage, SeedSlug } from "@/lib/types";
 import { seedChats } from "@/content/seed-chats";
 import { profile } from "@/content/profile";
+import { chatTitle, CHATS_CHANGED_EVENT } from "@/lib/chat-store";
 
 export default function ChatShell({
   slug,
   seedMessages,
 }: {
-  slug: ConversationSlug;
+  slug: string;
   seedMessages: ChatMessage[];
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const seed = seedChats[slug as SeedSlug];
+
+  // mobile-header title; user-created chats get theirs from the browser index
+  const [dynTitle, setDynTitle] = useState("Chat");
+  useEffect(() => {
+    if (slug === "welcome" || seed) return;
+    const load = () => setDynTitle(chatTitle(slug) ?? "Chat");
+    const id = setTimeout(load, 0);
+    window.addEventListener(CHATS_CHANGED_EVENT, load);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener(CHATS_CHANGED_EVENT, load);
+    };
+  }, [slug, seed]);
+
   const title =
     slug === "welcome"
       ? `Ask ${profile.firstName}`
-      : `${seedChats[slug].emoji} ${seedChats[slug].title}`;
+      : seed
+        ? `${seed.emoji} ${seed.title}`
+        : dynTitle;
 
   // Esc closes drawer; simple focus trap while open
   useEffect(() => {
@@ -49,6 +68,10 @@ export default function ChatShell({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
+
+  const handleSidebarForTour = useCallback((open: boolean) => {
+    setDrawerOpen(open);
+  }, []);
 
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -94,6 +117,9 @@ export default function ChatShell({
           <ChatWindow slug={slug} seedMessages={seedMessages} />
         </div>
       </main>
+
+      {/* first-visit guided tour (welcome page only) */}
+      {slug === "welcome" && <Tour onSidebarChange={handleSidebarForTour} />}
     </div>
   );
 }

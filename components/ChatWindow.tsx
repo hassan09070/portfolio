@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { profile } from "@/content/profile";
 import { suggestions } from "@/content/suggestions";
 import { useChat } from "@/lib/use-chat";
-import type { ChatMessage, ConversationSlug } from "@/lib/types";
+import type { ChatMessage } from "@/lib/types";
 import Message from "@/components/Message";
 import Composer from "@/components/Composer";
 import SuggestionChips from "@/components/SuggestionChips";
@@ -45,12 +45,13 @@ export default function ChatWindow({
   slug,
   seedMessages,
 }: {
-  slug: ConversationSlug;
+  slug: string;
   seedMessages: ChatMessage[];
 }) {
   const { messages, extraCount, status, hydrated, send, stop } = useChat(
     slug,
-    seedMessages
+    seedMessages,
+    slug === "welcome" // welcome is always a fresh chat, like "New chat"
   );
   const [offline, setOffline] = useState(false);
   const [showContact, setShowContact] = useState(false);
@@ -80,7 +81,8 @@ export default function ChatWindow({
   }
 
   // chips: welcome hero chips before first message; per-chat chips after answers
-  const chips = suggestions[slug] ?? [];
+  const chips =
+    (suggestions as Record<string, string[] | undefined>)[slug] ?? [];
   const lastIsAssistant = messages[messages.length - 1]?.role === "assistant";
   const showChips =
     !streaming && (isWelcome || (lastIsAssistant && status !== "limited"));

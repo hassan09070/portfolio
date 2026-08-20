@@ -1,12 +1,20 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
 import { profile } from "@/content/profile";
 import { seedChats, seedSlugs } from "@/content/seed-chats";
 import SidebarItem from "@/components/SidebarItem";
-import ThemeToggle from "@/components/ThemeToggle";
-import type { ConversationSlug } from "@/lib/types";
+import {
+  listChats,
+  removeChat,
+  type ChatMeta,
+  CHATS_CHANGED_EVENT,
+  NEW_CHAT_EVENT,
+  START_TOUR_EVENT,
+} from "@/lib/chat-store";
 
 function IconLink({
   href,
@@ -34,14 +42,52 @@ export default function Sidebar({
   activeSlug,
   onNavigate,
 }: {
-  activeSlug: ConversationSlug;
+  activeSlug: string;
   onNavigate?: () => void;
 }) {
+  const [recents, setRecents] = useState<ChatMeta[]>([]);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    const load = () => setRecents(listChats());
+    const id = setTimeout(load, 0);
+    window.addEventListener(CHATS_CHANGED_EVENT, load);
+    window.addEventListener("storage", load);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener(CHATS_CHANGED_EVENT, load);
+      window.removeEventListener("storage", load);
+    };
+  }, []);
+
+  function handleNewChat() {
+    window.dispatchEvent(new Event(NEW_CHAT_EVENT));
+    onNavigate?.();
+  }
+
+  function handleDelete(id: string) {
+    removeChat(id);
+    if (activeSlug === id) router.push("/");
+  }
+
+  function replayTour() {
+    try {
+      localStorage.removeItem("portfolio.tour.done");
+    } catch {}
+    onNavigate?.();
+    if (pathname === "/") {
+      window.dispatchEvent(new Event(START_TOUR_EVENT));
+    } else {
+      router.push("/");
+    }
+  }
+
   return (
     <div className="flex h-full flex-col bg-bg-sidebar">
       {/* brand block */}
       <div className="px-4 pb-2 pt-5">
-        <Link href="/" onClick={onNavigate} className="flex items-center gap-3">
+        <Link href="/" onClick={handleNewChat} className="flex items-center gap-3">
           <Image
             src="/avatar.png"
             alt=""
@@ -64,7 +110,8 @@ export default function Sidebar({
       <div className="px-3 pb-1 pt-2">
         <Link
           href="/"
-          onClick={onNavigate}
+          onClick={handleNewChat}
+          data-tour="new-chat"
           className="flex w-full items-center justify-center gap-2 rounded-[10px] border border-accent px-3 py-2 text-[14px] font-medium text-accent transition-colors duration-150 hover:bg-accent-soft"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
@@ -74,8 +121,11 @@ export default function Sidebar({
         </Link>
       </div>
 
-      {/* conversations */}
-      <nav aria-label="Conversations" className="flex-1 overflow-y-auto px-3 py-3">
+      <nav
+        aria-label="Conversations"
+        data-tour="conversations"
+        className="flex-1 overflow-y-auto px-3 py-3"
+      >
         <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">
           Conversations
         </p>
@@ -92,6 +142,37 @@ export default function Sidebar({
             </li>
           ))}
         </ul>
+
+        {recents.length > 0 && (
+          <>
+            <p className="px-3 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-widest text-ink-muted">
+              Recents
+            </p>
+            <ul className="space-y-0.5">
+              {recents.map((chat) => (
+                <li key={chat.id} className="group/item relative">
+                  <SidebarItem
+                    href={`/c/${chat.id}`}
+                    emoji="💬"
+                    title={chat.title}
+                    active={activeSlug === chat.id}
+                    onNavigate={onNavigate}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Delete chat: ${chat.title}`}
+                    onClick={() => handleDelete(chat.id)}
+                    className="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded-md p-1 text-ink-muted hover:text-ink group-hover/item:block"
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </nav>
 
       {/* footer */}
@@ -113,13 +194,12 @@ export default function Sidebar({
               <path d="m22 7-10 6L2 7" />
             </svg>
           </IconLink>
-          <span className="flex-1" />
-          <ThemeToggle />
         </div>
         <a
           href={profile.links.resumePdf}
           target="_blank"
           rel="noopener noreferrer"
+          data-tour="resume"
           className="block text-[13px] font-medium text-accent hover:underline"
         >
           Résumé (PDF) ↓
@@ -130,6 +210,13 @@ export default function Sidebar({
         >
           Prefer a classic page? →
         </Link>
+        <button
+          type="button"
+          onClick={replayTour}
+          className="mt-1 block text-[12px] text-ink-muted hover:text-ink hover:underline"
+        >
+          Replay the intro tour ↺
+        </button>
         <p className="mt-3 text-[11px] leading-snug text-ink-muted">
           Questions you ask may be stored to improve this site.
         </p>

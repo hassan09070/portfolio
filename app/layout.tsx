@@ -40,19 +40,13 @@ export const metadata: Metadata = {
   },
 };
 
-// dark (neon) is the default; light only when the visitor explicitly chose it
-const themeInit = `(function(){try{if(localStorage.getItem('portfolio.theme')!=='light'){document.documentElement.classList.add('dark')}}catch(e){document.documentElement.classList.add('dark')}})()`;
-
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
-      </head>
+    <html lang="en">
       <body
         className={`${fraunces.variable} ${inter.variable} ${jetbrains.variable} antialiased`}
       >

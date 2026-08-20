@@ -24,7 +24,8 @@ export interface SeedChat {
 }
 
 export interface ChatRequestBody {
-  conversationSlug: ConversationSlug;
+  /** seed slug, 'welcome', or a browser-generated chat id (c-…) */
+  conversationSlug: string;
   messages: ChatMessage[];
 }
 

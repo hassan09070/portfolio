@@ -13,14 +13,12 @@ export const maxDuration = 60;
 export const runtime = "nodejs";
 
 const bodySchema = z.object({
-  conversationSlug: z.enum([
-    "welcome",
-    "about",
-    "projects",
-    "experience",
-    "education",
-    "research",
-  ]),
+  // seed slug, 'welcome', or a browser-generated chat id (c-…)
+  conversationSlug: z
+    .string()
+    .min(1)
+    .max(64)
+    .regex(/^[a-z0-9-]+$/i),
   messages: z
     .array(
       z.object({
