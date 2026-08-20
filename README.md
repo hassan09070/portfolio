@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ask Hassan — an AI-chat portfolio
 
-## Getting Started
+A portfolio website that *is* a chat app. Instead of scrolling a static page, visitors
+talk to an AI twin of **M. Hassan Shahzad** — grounded strictly in his résumé — with
+pre-seeded conversations acting as the classic portfolio sections.
 
-First, run the development server:
+Built with **Next.js (App Router) + TypeScript + Tailwind CSS**, the **Anthropic API**
+(streaming), and **Supabase** (rate limiting, Q&A logging, contact messages).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## How it works
+
+```
+Browser ──POST /api/chat──▶ route handler
+                              ├─ zod validation + sanitization
+                              ├─ local shortcuts (greetings, /help, /joke, sudo hire me) — free
+                              ├─ rate limits (session / IP / global) via Supabase RPC
+                              ├─ Anthropic streaming (system prompt built from content/profile.ts)
+                              │    └─ on ANY error/timeout → local keyword fallback engine
+                              └─ SSE stream back + fire-and-forget Supabase logging
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Key properties:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **The site never breaks.** No API key, Supabase down, network gone — the local
+  keyword-matching fallback engine (`lib/fallback.ts`) still answers, tagged
+  "offline mode". Kill switch: `FALLBACK_ONLY=true`.
+- **The API key never reaches the browser.** All Anthropic and Supabase access is
+  server-side only.
+- **Seed chats are hardcoded** in `content/seed-chats.ts` — instant, free, versioned.
+- **All personal content lives in `content/`** (`profile.ts`, `seed-chats.ts`,
+  `suggestions.ts`). Zero personal facts inside components. `/resume` ("boring mode")
+  renders a printable classic page from the same data.
+- **Grounded answers.** The system prompt forbids inventing facts; prompt injection
+  gets a playful deflection and is flagged in the logs.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Local development
 
-## Learn More
+```bash
+npm install
+cp .env.example .env.local   # fill in keys (optional — site works without them)
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Without `ANTHROPIC_API_KEY` the chat runs in fallback mode; without Supabase vars,
+rate limiting fails open into fallback mode and logging is skipped.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+See [docs/08-deployment.md](docs/08-deployment.md). Summary: create a Supabase
+project, run `supabase/migrations/0001_init.sql`, import the repo into Vercel, set the
+env vars from `.env.example`, and set a monthly spend limit on the Anthropic key.
 
-## Deploy on Vercel
+## Quality gates
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run lint && npx tsc --noEmit && npm run build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Full specs live in [docs/](docs/) — requirements, architecture, database, API,
+design system, content model, security, deployment, and the phased build plan.
