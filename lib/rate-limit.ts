@@ -84,3 +84,15 @@ export async function checkContactLimit(sessionId: string): Promise<boolean> {
   const allowed = await check(`contact:session:${sessionId}`, 3, 86400);
   return allowed !== false; // fail open — the honeypot + length caps still apply
 }
+
+/** Admin login: 5 attempts per hour per IP. Fails CLOSED (deny on error). */
+export async function checkLoginLimit(ipHash: string): Promise<boolean> {
+  const allowed = await check(`admin-login:${ipHash}`, 5, 3600);
+  return allowed === true;
+}
+
+/** Analytics beacon: ~120 events per session per hour. Fails open. */
+export async function checkTrackLimit(sessionId: string): Promise<boolean> {
+  const allowed = await check(`track:${sessionId}`, 120, 3600);
+  return allowed !== false;
+}
