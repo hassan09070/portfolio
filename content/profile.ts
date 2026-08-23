@@ -203,7 +203,7 @@ export const profile = {
           year: "2026",
           summary:
             "Second author. Four-stage multilingual transformer pipeline (extraction, aspect–opinion pairing, category classification, valence–arousal regression) across six languages and four domains. Ranked 2nd internationally in Tatar and 6th in Russian; best-system RMSE 0.5333 (Subtask 1), cF1 0.5492 (Subtask 2). Designed regression stabilisation strategies (label rescaling, Gaussian label noise, CCC loss, Savitzky–Golay smoothing) cutting dev RMSE from 0.9572 to 0.9366, and ran augmentation ablations that uncovered a cross-lingual regularisation effect from external Chinese data.",
-          link: "",
+          link: "https://aclanthology.org/volumes/2026.semeval-1/",
         },
         {
           title:
@@ -212,7 +212,7 @@ export const profile = {
             "CLEF 2026 Working Notes, CEUR Workshop Proceedings (accepted, in press)",
           year: "2026",
           summary:
-            "Joint first author. Cross-lingual QA over SEC financial tables and multilingual news in five languages: co-designed a row-aware chunking algorithm preserving table structure, two-stage partitioned retrieval fusing sparse + dense signals with a cross-encoder reranker, and a Mixture-of-Experts generation layer with scratchpad reasoning. Placed 10th globally on the official blind test set (ROUGE-1 0.3958 Easy / 0.3437 Expert).",
+            "Joint first author. Cross-lingual QA over SEC financial tables and multilingual news in five languages: co-designed a row-aware chunking algorithm preserving table structure, two-stage partitioned retrieval fusing sparse + dense signals with a cross-encoder reranker, and a Mixture-of-Experts generation layer with scratchpad reasoning. Placed 10th globally on the official blind test set (ROUGE-1 0.3958 Easy / 0.3437 Expert). Camera-ready in press at CEUR-WS (CLEF 2026 Working Notes, Sept 2026) — email Hassan for the preprint.",
           link: "",
         },
       ],

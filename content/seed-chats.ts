@@ -123,6 +123,8 @@ Cross-lingual QA over SEC financial tables and multilingual news in five languag
 
 Plus a 5th place (Tatar) in SemEval's Triplet Extraction subtask.
 
+📄 The SemEval paper is in the [SemEval-2026 proceedings](https://aclanthology.org/volumes/2026.semeval-1/); the CLEF paper is in press at CEUR-WS — email Hassan for the preprint.
+
 Want me to explain either paper like you're five, or go full technical?`,
       },
     ],

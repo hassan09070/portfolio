@@ -29,6 +29,10 @@ function dayKey(iso: string): string {
   return iso.slice(0, 10);
 }
 
+function sinceIso(rangeDays: number): string {
+  return new Date(Date.now() - rangeDays * 86_400_000).toISOString();
+}
+
 function lastNDays(n: number): string[] {
   const days: string[] = [];
   const now = new Date();
@@ -82,7 +86,7 @@ export default async function DashboardPage({
     );
   }
 
-  const since = new Date(Date.now() - range * 86_400_000).toISOString();
+  const since = sinceIso(range);
   const [eventsRes, logsRes] = await Promise.all([
     supabase
       .from("events")
