@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
 import { profile } from "@/content/profile";
+import AnalyticsBeacon from "@/components/AnalyticsBeacon";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -51,6 +52,7 @@ export default function RootLayout({
         className={`${fraunces.variable} ${inter.variable} ${jetbrains.variable} antialiased`}
       >
         {children}
+        <AnalyticsBeacon />
       </body>
     </html>
   );
