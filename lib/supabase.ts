@@ -27,6 +27,8 @@ export interface MessageLogRow {
   model: string | null;
   latency_ms: number | null;
   flagged: boolean;
+  prompt_tokens?: number | null;
+  completion_tokens?: number | null;
 }
 
 /** Fire-and-forget insert; never throws, never blocks the response. */

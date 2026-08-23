@@ -1,10 +1,21 @@
 export type Role = "user" | "assistant";
 
+/** Transparency details attached to an assistant answer. */
+export interface MessageMeta {
+  model: string;
+  promptTokens?: number;
+  completionTokens?: number;
+  contextWindow?: number;
+  latencyMs?: number;
+  cost?: number;
+}
+
 export interface ChatMessage {
   role: Role;
   content: string;
   /** true when the answer came from the local fallback engine */
   fallback?: boolean;
+  meta?: MessageMeta;
 }
 
 export type SeedSlug =
@@ -31,6 +42,6 @@ export interface ChatRequestBody {
 
 export type StreamEvent =
   | { type: "delta"; text: string }
-  | { type: "done"; fallback: boolean };
+  | { type: "done"; fallback: boolean; meta?: MessageMeta };
 
 export type RateLimitScope = "session" | "ip" | "global";

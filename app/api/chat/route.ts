@@ -3,6 +3,7 @@ import { getSessionId, getClientIp, hashIp } from "@/lib/session";
 import { checkRateLimits } from "@/lib/rate-limit";
 import { buildSystemPrompt } from "@/lib/prompt";
 import { streamChat, MODEL } from "@/lib/llm";
+import { contextWindowFor } from "@/lib/model-meta";
 import { fallbackAnswer, isTrivial, trivialAnswer } from "@/lib/fallback";
 import { easterEggReply } from "@/content/easter-eggs";
 import { logMessage } from "@/lib/supabase";
@@ -176,13 +177,30 @@ export async function POST(req: Request) {
       let answer = "";
       let usedFallback = false;
       let sentAnything = false;
+      let usedModel: string | null = null;
+      let promptTokens: number | undefined;
+      let completionTokens: number | undefined;
       try {
-        for await (const text of streamChat(system, history)) {
-          answer += text;
-          sentAnything = true;
-          controller.enqueue(sse({ type: "delta", text }));
+        for await (const event of streamChat(system, history)) {
+          if (event.type === "delta") {
+            answer += event.text;
+            sentAnything = true;
+            controller.enqueue(sse({ type: "delta", text: event.text }));
+          } else {
+            usedModel = event.model;
+            promptTokens = event.promptTokens;
+            completionTokens = event.completionTokens;
+          }
         }
-        controller.enqueue(sse({ type: "done", fallback: false }));
+        const meta = {
+          model: usedModel ?? MODEL,
+          promptTokens,
+          completionTokens,
+          contextWindow: await contextWindowFor(usedModel ?? MODEL),
+          latencyMs: Date.now() - started,
+          cost: 0,
+        };
+        controller.enqueue(sse({ type: "done", fallback: false, meta }));
       } catch (err) {
         console.error("llm stream failed:", err);
         if (!sentAnything) {
@@ -207,9 +225,11 @@ export async function POST(req: Request) {
           question,
           answer,
           used_fallback: usedFallback,
-          model: usedFallback ? null : MODEL,
+          model: usedFallback ? null : (usedModel ?? MODEL),
           latency_ms: Date.now() - started,
           flagged,
+          prompt_tokens: promptTokens ?? null,
+          completion_tokens: completionTokens ?? null,
         });
         try {
           controller.close();

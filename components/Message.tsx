@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { profile } from "@/content/profile";
 import type { ChatMessage } from "@/lib/types";
+import MessageDetails from "@/components/MessageDetails";
 
 export default function Message({
   message,
@@ -68,6 +69,7 @@ export default function Message({
           {message.content}
         </ReactMarkdown>
       </div>
+      {!streaming && message.meta && <MessageDetails meta={message.meta} />}
       {!streaming && message.content && (
         <div className="mt-1 flex opacity-0 transition-opacity duration-150 group-hover:opacity-100">
           <button

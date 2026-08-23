@@ -205,8 +205,15 @@ export function useChat(
                 ...last,
                 content: last.content + event.text,
               }));
-            } else if (event.type === "done" && event.fallback) {
-              patchAssistant((last) => ({ ...last, fallback: true }));
+            } else if (event.type === "done") {
+              const { fallback, meta } = event;
+              if (fallback || meta) {
+                patchAssistant((last) => ({
+                  ...last,
+                  ...(fallback ? { fallback: true } : {}),
+                  ...(meta ? { meta } : {}),
+                }));
+              }
             }
           }
         }
