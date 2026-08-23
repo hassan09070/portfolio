@@ -7,6 +7,7 @@ import { contextWindowFor } from "@/lib/model-meta";
 import { fallbackAnswer, isTrivial, trivialAnswer } from "@/lib/fallback";
 import { easterEggReply } from "@/content/easter-eggs";
 import { logMessage } from "@/lib/supabase";
+import { getProfile } from "@/lib/content";
 import { profile } from "@/content/profile";
 import type { ChatMessage, RateLimitScope, StreamEvent } from "@/lib/types";
 
@@ -170,7 +171,7 @@ export async function POST(req: Request) {
     messages.map((m) => ({ role: m.role, content: m.content }))
   );
   history[history.length - 1] = { role: "user", content: question };
-  const system = buildSystemPrompt();
+  const system = buildSystemPrompt(await getProfile());
 
   const stream = new ReadableStream({
     async start(controller) {

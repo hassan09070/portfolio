@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { profile } from "@/content/profile";
+import { getProfile } from "@/lib/content";
 
-export const metadata: Metadata = {
-  title: `${profile.name} — Résumé`,
-  description: profile.summary,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await getProfile();
+  return {
+    title: `${profile.name} — Résumé`,
+    description: profile.summary,
+  };
+}
 
 function Section({
   title,
@@ -24,7 +27,8 @@ function Section({
   );
 }
 
-export default function ResumePage() {
+export default async function ResumePage() {
+  const profile = await getProfile();
   const { sections } = profile;
   return (
     <div className="resume-page mx-auto max-w-3xl px-6 py-10">
